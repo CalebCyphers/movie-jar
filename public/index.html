@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>The Movie Jar</title>
+	<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+	<header class="top">
+		<h1>The Movie Jar</h1>
+		<p class="sub">Two people. One list. No more &ldquo;what should we watch?&rdquo;</p>
+	</header>
+
+	<main>
+		<section class="panel roll-panel">
+			<h2>Roll a movie</h2>
+			<div class="roll-controls">
+				<label class="field">
+					<span>From</span>
+					<select id="roll-scope">
+						<option value="all">All movies</option>
+					</select>
+				</label>
+				<div class="seg" id="roll-pool">
+					<button type="button" data-pool="unearthed" class="active">New (unearthed)</button>
+					<button type="button" data-pool="all">All</button>
+				</div>
+				<button id="roll-btn" class="primary" type="button">Roll</button>
+			</div>
+			<div id="roll-result" class="result" aria-live="polite"></div>
+		</section>
+
+		<section class="panel">
+			<h2>Add a movie</h2>
+			<form id="add-form" autocomplete="off">
+				<div class="row">
+					<input id="add-title" placeholder="Title" required />
+					<input id="add-year" placeholder="Year" inputmode="numeric" class="year" />
+					<select id="add-status">
+						<option value="want">Want to watch</option>
+						<option value="watching">Watching</option>
+						<option value="watched">Watched</option>
+					</select>
+				</div>
+				<div class="row">
+					<input id="add-cats" placeholder="Categories (comma separated)" list="cat-suggest" />
+					<button type="submit" class="primary">Add</button>
+				</div>
+				<datalist id="cat-suggest"></datalist>
+				<div id="cat-chips" class="chips"></div>
+			</form>
+		</section>
+
+		<section class="panel">
+			<h2>The list <span id="count" class="count"></span></h2>
+			<div class="filters">
+				<input id="search" placeholder="Search titles&hellip;" />
+				<select id="filter-status">
+					<option value="">Any status</option>
+					<option value="want">Want to watch</option>
+					<option value="watching">Watching</option>
+					<option value="watched">Watched</option>
+				</select>
+				<select id="filter-cat"><option value="">Any category</option></select>
+			</div>
+			<ul id="list" class="list"></ul>
+		</section>
+	</main>
+
+	<footer><span id="status-line"></span></footer>
+	<script src="/app.js"></script>
+</body>
+</html>

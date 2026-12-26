@@ -1,0 +1,21 @@
+{
+  "name": "movie-jar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A shared movie list with categories and a random picker.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^4.21.2",
+    "pocketbase": "^0.26.9"
+  }
+}

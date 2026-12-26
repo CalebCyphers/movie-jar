@@ -1,0 +1,33 @@
+# fly.toml — The Movie Jar
+#
+# Before first deploy:
+#   1. Create the app:   fly apps create movie-jar
+#   2. Set the secrets (see README):  fly secrets set -a movie-jar ...
+#   3. Deploy:           fly deploy
+
+app = 'movie-jar'
+primary_region = 'ewr'
+
+[build]
+  dockerfile = 'Dockerfile'
+
+[env]
+  NODE_ENV = 'production'
+  PB_COLLECTION = 'movie_jar_movies'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'off'
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = '15s'
+    timeout = '5s'
+    method = 'GET'
+    path = '/api/health'
+
+[[vm]]
+  memory = '256mb'
+  cpus = 1
