@@ -102,7 +102,9 @@ function renderList() {
 		return true;
 	});
 
-	if (shown.length === 0) {
+	const ordered = sortMovies(shown, $('#sort').value);
+
+	if (ordered.length === 0) {
 		const li = document.createElement('li');
 		li.className = 'empty-note';
 		const jar = document.createElement('img');
@@ -118,7 +120,25 @@ function renderList() {
 		return;
 	}
 
-	for (const m of shown) list.appendChild(renderItem(m));
+	for (const m of ordered) list.appendChild(renderItem(m));
+}
+
+function sortMovies(list, mode) {
+	const s = list.slice();
+	const rank = { watching: 0, want: 1, watched: 2 };
+	switch (mode) {
+		case 'added-asc':
+			return s.sort((a, b) => String(a.created || '').localeCompare(String(b.created || '')));
+		case 'title-asc':
+			return s.sort((a, b) => a.title.localeCompare(b.title));
+		case 'title-desc':
+			return s.sort((a, b) => b.title.localeCompare(a.title));
+		case 'status':
+			return s.sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9) || a.title.localeCompare(b.title));
+		case 'added-desc':
+		default:
+			return s.sort((a, b) => String(b.created || '').localeCompare(String(a.created || '')));
+	}
 }
 
 function renderItem(m) {
@@ -297,6 +317,28 @@ async function doRoll() {
 		meta.textContent = bits.join('  ·  ');
 
 		ticket.append(label, big, meta);
+
+		if (m.status !== 'watched') {
+			const actions = document.createElement('div');
+			actions.className = 'ticket-actions';
+			const btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'mark-btn';
+			btn.textContent = '\u2713 Mark watched';
+			btn.addEventListener('click', async () => {
+				try {
+					await api(`/api/movies/${m.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'watched' }) });
+					await load();
+					const done = document.createElement('span');
+					done.className = 'marked';
+					done.textContent = 'Marked watched \u2713';
+					btn.replaceWith(done);
+				} catch (e) { flash(e.message); }
+			});
+			actions.appendChild(btn);
+			ticket.appendChild(actions);
+		}
+
 		out.innerHTML = '';
 		out.appendChild(ticket);
 	} catch (e) {
@@ -340,7 +382,7 @@ $('#add-form').addEventListener('submit', async e => {
 	} catch (err) { flash(err.message); }
 });
 
-for (const id of ['#search', '#filter-status', '#filter-cat']) {
+for (const id of ['#search', '#filter-status', '#filter-cat', '#sort']) {
 	$(id).addEventListener('input', renderList);
 }
 

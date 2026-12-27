@@ -204,6 +204,20 @@ button.primary:active { transform: translateY(1px); }
 
 .result .empty { color: var(--muted); padding: 4px 2px; }
 
+.ticket-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.mark-btn {
+	background: #fff;
+	border: 1.5px solid var(--mint);
+	color: #2f9e78;
+	border-radius: 999px;
+	padding: 7px 14px;
+	min-height: 0;
+	font-weight: 800;
+	font-size: 0.82rem;
+}
+.mark-btn:active { background: #eafaf3; }
+.marked { color: #2f9e78; font-weight: 800; font-size: 0.82rem; }
+
 /* --- add form --- */
 
 #add-form { display: grid; gap: 10px; }
@@ -324,7 +338,7 @@ footer {
 	.roll-controls { grid-template-columns: 1fr auto auto; align-items: end; }
 	.roll-controls .primary { width: auto; padding-inline: 26px; }
 	.seg { min-width: 240px; }
-	.filters { grid-template-columns: 1fr auto auto; align-items: center; }
+	.filters { grid-template-columns: 1fr auto auto auto; align-items: center; }
 	#add-form .row.two { grid-template-columns: 1fr 120px; }
 	.item .row1 { gap: 12px; }
 }
