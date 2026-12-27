@@ -166,6 +166,18 @@ button.primary:active { transform: translateY(1px); }
 
 .result { margin-top: 14px; }
 
+.pool-preview {
+	margin-top: 12px;
+	font-size: 0.84rem;
+	font-weight: 700;
+	color: var(--muted);
+}
+.pool-preview .n { color: var(--accent); }
+.pool-preview.empty { color: #c0473f; }
+
+.tools-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.tools-row .icon-btn { min-height: 44px; padding: 9px 16px; font-size: 0.85rem; }
+
 .ticket {
 	position: relative;
 	background: linear-gradient(135deg, #fff4da, #ffe2c8);

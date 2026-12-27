@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { roll } = require('../lib/roll');
+const { roll, poolFor } = require('../lib/roll');
 
 const MOVIES = [
 	{ id: '1', title: 'A', status: 'want', categories: ['Cozy'] },
@@ -52,4 +52,23 @@ test('draws with replacement: same movie can repeat', () => {
 test('reports the pool size', () => {
 	const r = roll(MOVIES, { scope: 'all', pool: 'unearthed' });
 	assert.strictEqual(r.count, 2);
+});
+
+test('exclude skips the last pick when the pool has more than one', () => {
+	for (let i = 0; i < 100; i++) {
+		const r = roll(MOVIES, { scope: 'all', pool: 'all', exclude: '1' });
+		assert.notStrictEqual(r.movie.id, '1');
+		assert.strictEqual(r.count, 3); // count still reflects the full pool
+	}
+});
+
+test('exclude is ignored when it would empty the pool', () => {
+	const single = [{ id: 'x', title: 'Only', status: 'want', categories: [] }];
+	const r = roll(single, { scope: 'all', pool: 'all', exclude: 'x' });
+	assert.strictEqual(r.movie.id, 'x');
+});
+
+test('poolFor returns the candidate list', () => {
+	assert.strictEqual(poolFor(MOVIES, { scope: 'all', pool: 'all' }).length, 3);
+	assert.strictEqual(poolFor(MOVIES, { scope: 'category', category: 'Sci-Fi', pool: 'unearthed' }).length, 1);
 });

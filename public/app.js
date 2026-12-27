@@ -3,7 +3,7 @@
 const KEY = new URLSearchParams(location.search).get('k') || '';
 const STATUS_LABEL = { want: 'Want', watching: 'Watching', watched: 'Watched' };
 
-const state = { movies: [], categories: [], pool: 'unearthed' };
+const state = { movies: [], categories: [], pool: 'unearthed', lastPickId: null };
 
 const $ = sel => document.querySelector(sel);
 
@@ -35,6 +35,30 @@ function render() {
 	renderCategoryOptions();
 	renderList();
 	$('#count').textContent = state.movies.length ? `(${state.movies.length})` : '';
+	updatePoolPreview();
+}
+
+// How many movies the current roll settings would draw from.
+async function updatePoolPreview() {
+	const el = $('#pool-preview');
+	if (!el) return;
+	const scopeVal = $('#roll-scope').value;
+	const scope = scopeVal === 'all' ? 'all' : 'category';
+	const category = scopeVal === 'all' ? null : scopeVal.slice(4);
+	try {
+		const params = new URLSearchParams({ scope, pool: state.pool });
+		if (category) params.set('category', category);
+		const { count } = await api(`/api/pool?${params.toString()}`);
+		if (count === 0) {
+			el.className = 'pool-preview empty';
+			el.textContent = 'Nothing in that pool yet.';
+		} else {
+			el.className = 'pool-preview';
+			el.innerHTML = `<span class="n">${count}</span> ${count === 1 ? 'movie' : 'movies'} in the pool`;
+		}
+	} catch {
+		el.textContent = '';
+	}
 }
 
 function renderRollScope() {
@@ -291,13 +315,14 @@ async function doRoll() {
 	try {
 		const res = await api('/api/roll', {
 			method: 'POST',
-			body: JSON.stringify({ scope, category, pool: state.pool }),
+			body: JSON.stringify({ scope, category, pool: state.pool, exclude: state.lastPickId }),
 		});
 		if (res.empty) {
 			out.innerHTML = '<div class="empty">Nothing to draw from that pool. Loosen the filters or add a movie.</div>';
 			return;
 		}
 		const m = res.movie;
+		state.lastPickId = m.id;
 		const ticket = document.createElement('div');
 		ticket.className = 'ticket';
 
@@ -355,6 +380,16 @@ function flash(msg) {
 	flash._t = setTimeout(() => toast.classList.remove('show', 'error'), 4500);
 }
 
+function toast(msg) {
+	const el = $('#toast');
+	if (!el) return;
+	el.textContent = msg;
+	el.classList.add('show');
+	el.classList.remove('error');
+	clearTimeout(toast._t);
+	toast._t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
 // --- wiring ---
 
 $('#roll-btn').addEventListener('click', doRoll);
@@ -387,6 +422,60 @@ $('#add-form').addEventListener('submit', async e => {
 
 for (const id of ['#search', '#filter-status', '#filter-cat', '#sort']) {
 	$(id).addEventListener('input', renderList);
+}
+
+// Roll controls also refresh the pool preview.
+$('#roll-scope').addEventListener('change', updatePoolPreview);
+$('#roll-pool').addEventListener('click', () => updatePoolPreview());
+
+// --- export / import ---
+
+$('#export-btn').addEventListener('click', async () => {
+	try {
+		const { movies } = await api('/api/movies');
+		const clean = movies.map(m => ({
+			title: m.title,
+			year: m.year ?? null,
+			status: m.status,
+			categories: m.categories || [],
+		}));
+		const blob = new Blob([JSON.stringify(clean, null, 2)], { type: 'application/json' });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = `movie-jar-${new Date().toISOString().slice(0, 10)}.json`;
+		a.click();
+		URL.revokeObjectURL(url);
+		toast(`Exported ${clean.length} movies`);
+	} catch (e) { flash(e.message); }
+});
+
+$('#import-btn').addEventListener('click', () => $('#import-file').click());
+
+$('#import-file').addEventListener('change', async e => {
+	const file = e.target.files?.[0];
+	if (!file) return;
+	try {
+		const text = await file.text();
+		const parsed = JSON.parse(text);
+		const movies = Array.isArray(parsed) ? parsed : (parsed.movies || []);
+		if (!Array.isArray(movies) || movies.length === 0) throw new Error('No movies found in that file');
+		const { added, skipped } = await api('/api/import', {
+			method: 'POST',
+			body: JSON.stringify({ movies }),
+		});
+		await load();
+		toast(`Imported ${added} new${skipped ? `, skipped ${skipped}` : ''}`);
+	} catch (err) { flash(err.message); }
+	e.target.value = '';
+});
+
+// --- pwa ---
+
+if ('serviceWorker' in navigator) {
+	window.addEventListener('load', () => {
+		navigator.serviceWorker.register('/sw.js').catch(() => {});
+	});
 }
 
 load().catch(e => flash(e.message));

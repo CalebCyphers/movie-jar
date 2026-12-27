@@ -4,7 +4,7 @@ const path = require('path');
 const express = require('express');
 const store = require('./lib/store');
 const { normalize, validate, STATUSES } = require('./lib/normalize');
-const { roll } = require('./lib/roll');
+const { roll, poolFor } = require('./lib/roll');
 
 const app = express();
 app.use(express.json());
@@ -45,6 +45,13 @@ app.get('/api/categories', gate, wrap(async (req, res) => {
 	res.json({ categories: [...set].sort((a, b) => a.localeCompare(b)) });
 }));
 
+// Pool preview: how many movies a given roll would draw from.
+app.get('/api/pool', gate, wrap(async (req, res) => {
+	const { scope = 'all', category = null, pool = 'all' } = req.query;
+	const candidates = poolFor(await store.list(), { scope, category, pool });
+	res.json({ count: candidates.length });
+}));
+
 app.post('/api/movies', gate, wrap(async (req, res) => {
 	const data = validate(normalize(req.body));
 	res.status(201).json({ movie: await store.create(data) });
@@ -64,15 +71,36 @@ app.delete('/api/movies/:id', gate, wrap(async (req, res) => {
 }));
 
 app.post('/api/roll', gate, wrap(async (req, res) => {
-	const { scope = 'all', category = null, pool = 'all' } = req.body || {};
+	const { scope = 'all', category = null, pool = 'all', exclude = null } = req.body || {};
 	if (!['all', 'category'].includes(scope)) {
 		const e = new Error('scope must be "all" or "category"'); e.status = 400; throw e;
 	}
 	if (!['all', 'unearthed'].includes(pool)) {
 		const e = new Error('pool must be "all" or "unearthed"'); e.status = 400; throw e;
 	}
-	const result = roll(await store.list(), { scope, category, pool });
+	const result = roll(await store.list(), { scope, category, pool, exclude });
 	res.json(result);
+}));
+
+// Import a list of movies. Skips entries whose title+year already exist.
+app.post('/api/import', gate, wrap(async (req, res) => {
+	const items = Array.isArray(req.body) ? req.body : (req.body?.movies || []);
+	if (!Array.isArray(items)) {
+		const e = new Error('expected an array of movies'); e.status = 400; throw e;
+	}
+	const existing = await store.list();
+	const seen = new Set(existing.map(m => `${(m.title || '').toLowerCase()}|${m.year || ''}`));
+	let added = 0, skipped = 0;
+	for (const item of items) {
+		const data = normalize(item);
+		if (!data.title) { skipped++; continue; }
+		const key = `${data.title.toLowerCase()}|${data.year || ''}`;
+		if (seen.has(key)) { skipped++; continue; }
+		await store.create(data);
+		seen.add(key);
+		added++;
+	}
+	res.json({ added, skipped });
 }));
 
 // --- Boot ------------------------------------------------------------------

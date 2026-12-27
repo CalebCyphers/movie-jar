@@ -78,3 +78,31 @@ test('roll with a bad scope is rejected', async () => {
 	const r = await j('/api/roll', { method: 'POST', body: JSON.stringify({ scope: 'sideways' }) });
 	assert.strictEqual(r.status, 400);
 });
+
+test('pool preview reports a count', async () => {
+	const r = await (await j('/api/pool?scope=all&pool=all')).json();
+	assert.ok(typeof r.count === 'number');
+	assert.ok(r.count >= 4);
+});
+
+test('roll excludes the given id', async () => {
+	const { movies } = await (await j('/api/movies')).json();
+	const exclude = movies[0].id;
+	for (let i = 0; i < 40; i++) {
+		const r = await (await j('/api/roll', { method: 'POST', body: JSON.stringify({ scope: 'all', pool: 'all', exclude }) })).json();
+		if (!r.empty) assert.notStrictEqual(r.movie.id, exclude);
+	}
+});
+
+test('import adds new movies and skips duplicates', async () => {
+	const payload = { movies: [
+		{ title: 'Import One', year: 2001, categories: 'Cozy' },
+		{ title: 'Import Two', year: 2002, categories: ['Cozy', 'Test'] },
+	] };
+	const first = await (await j('/api/import', { method: 'POST', body: JSON.stringify(payload) })).json();
+	assert.strictEqual(first.added, 2);
+
+	const second = await (await j('/api/import', { method: 'POST', body: JSON.stringify(payload) })).json();
+	assert.strictEqual(second.added, 0);
+	assert.strictEqual(second.skipped, 2);
+});
