@@ -202,12 +202,16 @@ function renderItem(m) {
 	}
 	row1.appendChild(title);
 
-	const status = document.createElement('button');
-	status.className = `status ${m.status}`;
-	status.textContent = STATUS_LABEL[m.status] || m.status;
-	status.title = 'Click to cycle status';
-	status.addEventListener('click', () => cycleStatus(m));
-	row1.appendChild(status);
+	// Only show a status chip when it carries information: "Watching" or
+	// "Watched". "Want" is the default, so it stays hidden.
+	if (m.status !== 'want') {
+		const status = document.createElement('button');
+		status.className = `status ${m.status}`;
+		status.textContent = STATUS_LABEL[m.status] || m.status;
+		status.title = 'Click to cycle status';
+		status.addEventListener('click', () => cycleStatus(m));
+		row1.appendChild(status);
+	}
 
 	const actions = document.createElement('div');
 	actions.className = 'actions';
@@ -361,7 +365,9 @@ async function doRoll() {
 
 		const meta = document.createElement('div');
 		meta.className = 'meta';
-		const bits = [STATUS_LABEL[m.status] || m.status];
+		// "Want" is the default status, so leave it off the ticket.
+		const bits = [];
+		if (m.status !== 'want') bits.push(STATUS_LABEL[m.status] || m.status);
 		if ((m.categories || []).length) bits.push(m.categories.join(' · '));
 		bits.push(`${res.count} in the pool`);
 		meta.textContent = bits.join('  ·  ');

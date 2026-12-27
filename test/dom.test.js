@@ -155,4 +155,41 @@ if (JSDOM) {
 		assert.ok(jar.classList.contains('wiggle'), 'wiggle class applied after a roll');
 		assert.ok(flushes > 0, 'a layout flush ran so the animation can restart');
 	});
+
+	test('the list hides the default "Want" status chip', async () => {
+		// Create the two movies explicitly so the test doesn't depend on the
+		// shared in-memory store's current state.
+		const { window } = makeDom(base);
+		await tick(200);
+		const $ = s => window.document.querySelector(s);
+		const add = async (title, status) => {
+			$('#add-title').value = title;
+			$('#add-status').value = status;
+			$('#add-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+			await tick(300);
+		};
+		await add('Chip Watching', 'watching');
+		await add('Chip Want', 'want');
+
+		const items = [...window.document.querySelectorAll('#list .item')];
+		const watching = items.find(li => li.querySelector('.title')?.textContent.includes('Chip Watching'));
+		const want = items.find(li => li.querySelector('.title')?.textContent.includes('Chip Want'));
+		assert.ok(watching && want, 'both movies are listed');
+		assert.ok(watching.querySelector('.status'), 'a chip renders for "watching"');
+		assert.match(watching.querySelector('.status').className, /watching/);
+		assert.strictEqual(want.querySelector('.status'), null, 'no chip for default "want"');
+	});
+
+	test('a new movie (default status) shows no chip until it is not "want"', async () => {
+		const { window } = makeDom(base);
+		await tick(200);
+		const $ = s => window.document.querySelector(s);
+		$('#add-title').value = 'Chipless Test';
+		$('#add-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+		await tick(300);
+		const item = [...window.document.querySelectorAll('#list .item')]
+			.find(li => li.querySelector('.title')?.textContent.includes('Chipless Test'));
+		assert.ok(item, 'the new movie is listed');
+		assert.strictEqual(item.querySelector('.status'), null, 'no chip for a default-status movie');
+	});
 }
