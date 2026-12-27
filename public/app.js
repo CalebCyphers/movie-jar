@@ -14,11 +14,12 @@ const STATUS_LABEL = { want: 'Want', watching: 'Watching', watched: 'Watched' };
 // Cute placeholder phrases shown while a roll is in flight. One is picked at
 // random per roll, so they read as variety rather than a fixed loading label.
 const ROLL_PHRASES = [
-	'Shaking the jar\u2026',
+	'Shaking the jar a bunch\u2026',
 	'Reaching in\u2026',
 	'Rummaging around\u2026',
 	'Digging to the bottom\u2026',
 	'Fishing one out\u2026',
+	'Pulling you a ticket\u2026',
 	'Tipping the jar\u2026',
 	'Warming the popcorn\u2026',
 	'Dimming the lights\u2026',
