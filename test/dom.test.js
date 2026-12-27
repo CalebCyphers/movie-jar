@@ -1,0 +1,139 @@
+// DOM-level regression tests. These load the real index.html + app.js in
+// jsdom against an in-process server, so they catch wiring bugs (missing
+// nodes, innerHTML injection, blank-panel states) that unit tests miss.
+//
+// Skipped automatically if jsdom isn't installed (it's a devDependency).
+
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+
+let JSDOM, VirtualConsole;
+try {
+	({ JSDOM, VirtualConsole } = require('jsdom'));
+} catch {
+	test('dom tests (skipped: jsdom not installed)', { skip: true }, () => {});
+}
+
+const PUB = path.join(__dirname, '..', 'public');
+
+function makeDom(base, { savedTab } = {}) {
+	const html = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
+	const appJs = fs.readFileSync(path.join(PUB, 'app.js'), 'utf8');
+	const errors = [];
+	const vc = new VirtualConsole();
+	vc.on('jsdomError', e => errors.push(String(e && e.message)));
+
+	const dom = new JSDOM(html, {
+		url: base + '/?k=TESTKEY',
+		runScripts: 'outside-only',
+		pretendToBeVisual: true,
+		virtualConsole: vc,
+	});
+	const { window } = dom;
+	if (savedTab !== undefined) {
+		try { window.localStorage.setItem('moviejar_tab', savedTab); } catch {}
+	}
+	window.fetch = (url, opts) => fetch(new URL(url, base).toString(), opts).then(async r => ({
+		ok: r.ok, status: r.status, json: () => r.json(),
+	}));
+	window.confirm = () => true;
+	window.URL.createObjectURL = () => 'blob:stub';
+	window.URL.revokeObjectURL = () => {};
+	window.eval(appJs);
+	return { window, errors };
+}
+
+const tick = (ms = 80) => new Promise(r => setTimeout(r, ms));
+const click = (win, el) => el.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+
+if (JSDOM) {
+	let server, base;
+
+	test.before(async () => {
+		process.env.PB_URL = '';
+		delete process.env.ACCESS_KEY;
+		const { app } = require('../server');
+		server = app.listen(0);
+		await new Promise(r => server.once('listening', r));
+		base = `http://127.0.0.1:${server.address().port}`;
+	});
+
+	test.after(() => server && server.close());
+
+	test('tabs exist and start on the pull panel', async () => {
+		const { window, errors } = makeDom(base);
+		await tick(200);
+		const tabs = [...window.document.querySelectorAll('.tab')].map(t => t.dataset.tab);
+		assert.deepStrictEqual(tabs, ['pull', 'add', 'list']);
+		assert.strictEqual(window.document.querySelector('.tab-panel.active').dataset.panel, 'pull');
+		assert.strictEqual(errors.length, 0);
+	});
+
+	test('a roll shows the lead-in line above the ticket', async () => {
+		const { window } = makeDom(base);
+		await tick(200);
+		click(window, window.document.querySelector('#roll-btn'));
+		await tick(250);
+		const lead = window.document.querySelector('.result .lead');
+		assert.ok(lead, 'expected a .lead node above the ticket');
+		assert.match(lead.textContent, /Tonight you could watch/);
+		assert.ok(window.document.querySelector('.ticket'));
+		// lead must come before the ticket in the DOM
+		const result = window.document.querySelector('#roll-result');
+		assert.strictEqual(result.firstElementChild.className, 'lead');
+	});
+
+	test('an invalid saved tab never blanks every panel', async () => {
+		const { window } = makeDom(base, { savedTab: 'nonsense-value' });
+		await tick(200);
+		const active = [...window.document.querySelectorAll('.tab-panel.active')];
+		assert.strictEqual(active.length, 1, 'exactly one panel should be visible');
+		assert.strictEqual(active[0].dataset.panel, 'pull');
+	});
+
+	test('a server error message is rendered as text, not HTML', async () => {
+		const { window } = makeDom(base);
+		// Swap in a failing fetch that returns an HTML payload.
+		window.fetch = () => Promise.resolve({
+			ok: false, status: 400,
+			json: () => Promise.resolve({ error: '<img src=x onerror=alert(1)>' }),
+		});
+		click(window, window.document.querySelector('#roll-btn'));
+		await tick(200);
+		const html = window.document.querySelector('#roll-result').innerHTML;
+		assert.ok(!/<img/i.test(html), 'error message must not inject HTML');
+		assert.ok(!window.document.querySelector('#roll-result img'), 'no injected img node');
+	});
+
+	test('marking watched updates the ticket status text', async () => {
+		const { window } = makeDom(base);
+		await tick(200);
+		// Force a non-watched pick by rolling until one isn't watched.
+		let meta = null;
+		for (let i = 0; i < 10; i++) {
+			click(window, window.document.querySelector('#roll-btn'));
+			await tick(180);
+			const btn = window.document.querySelector('.mark-btn');
+			if (btn) {
+				click(window, btn);
+				await tick(250);
+				meta = window.document.querySelector('.ticket .meta')?.textContent || '';
+				break;
+			}
+		}
+		if (meta !== null) {
+			assert.match(meta, /Watched/);
+		}
+	});
+
+	test('switching tabs shows the chosen panel', async () => {
+		const { window } = makeDom(base);
+		await tick(200);
+		const listTab = [...window.document.querySelectorAll('.tab')].find(t => t.dataset.tab === 'list');
+		click(window, listTab);
+		await tick(60);
+		assert.strictEqual(window.document.querySelector('.tab-panel.active').dataset.panel, 'list');
+	});
+}

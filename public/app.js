@@ -48,22 +48,32 @@ function render() {
 }
 
 // How many movies the current roll settings would draw from.
+// A sequence guard drops stale responses so a fast toggle can't show the
+// count for a previous selection.
+let poolPreviewSeq = 0;
 async function updatePoolPreview() {
 	const el = $('#pool-preview');
 	if (!el) return;
+	const seq = ++poolPreviewSeq;
 	const scopeVal = $('#roll-scope').value;
 	const scope = scopeVal === 'all' ? 'all' : 'category';
 	const category = scopeVal === 'all' ? null : scopeVal.slice(4);
+	const pool = state.pool;
 	try {
-		const params = new URLSearchParams({ scope, pool: state.pool });
+		const params = new URLSearchParams({ scope, pool });
 		if (category) params.set('category', category);
 		const { count } = await api(`/api/pool?${params.toString()}`);
+		if (seq !== poolPreviewSeq) return; // a newer request superseded this one
 		if (count === 0) {
 			el.className = 'pool-preview empty';
 			el.textContent = 'Nothing in that pool yet.';
 		} else {
 			el.className = 'pool-preview';
-			el.innerHTML = `<span class="n">${count}</span> ${count === 1 ? 'movie' : 'movies'} in the pool`;
+			el.textContent = '';
+			const n = document.createElement('span');
+			n.className = 'n';
+			n.textContent = String(count);
+			el.append(n, ` ${count === 1 ? 'movie' : 'movies'} in the pool`);
 		}
 	} catch {
 		el.textContent = '';
@@ -367,6 +377,11 @@ async function doRoll() {
 					done.className = 'marked';
 					done.textContent = 'Watched \u2713';
 					btn.replaceWith(done);
+					// Keep the ticket's status bit honest after the change.
+					const newBits = ['Watched'];
+					if ((m.categories || []).length) newBits.push(m.categories.join(' · '));
+					newBits.push(`${res.count} in the pool`);
+					meta.textContent = newBits.join('  ·  ');
 					await load();
 				} catch (e) { flash(e.message); }
 			});
@@ -375,9 +390,14 @@ async function doRoll() {
 		}
 
 		out.innerHTML = '';
+		out.appendChild(lead);
 		out.appendChild(ticket);
 	} catch (e) {
-		out.innerHTML = `<div class="empty">${e.message}</div>`;
+		out.innerHTML = '';
+		const box = document.createElement('div');
+		box.className = 'empty';
+		box.textContent = e.message;
+		out.appendChild(box);
 	}
 }
 
@@ -437,6 +457,8 @@ for (const id of ['#search', '#filter-status', '#filter-cat', '#sort']) {
 // --- tabs ---
 
 function selectTab(name) {
+	const valid = ['pull', 'add', 'list'];
+	if (!valid.includes(name)) name = 'pull'; // never leave every panel hidden
 	for (const t of document.querySelectorAll('.tab')) {
 		const on = t.dataset.tab === name;
 		t.classList.toggle('active', on);
