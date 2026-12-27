@@ -320,7 +320,12 @@ function wiggleJar() {
 	const jar = $('#jarLogo');
 	if (!jar) return;
 	jar.classList.remove('wiggle');
-	void jar.offsetWidth; // restart the animation
+	// Force a style flush so the animation restarts. The jar is an SVG element,
+	// and SVG elements have no offsetWidth, so the usual `void el.offsetWidth`
+	// is a no-op here and the remove/add collapses into "no change" (the
+	// animation plays once, then never again). getBoundingClientRect() forces
+	// layout for SVG too.
+	void jar.getBoundingClientRect();
 	jar.classList.add('wiggle');
 }
 

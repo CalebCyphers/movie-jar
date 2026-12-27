@@ -136,4 +136,23 @@ if (JSDOM) {
 		await tick(60);
 		assert.strictEqual(window.document.querySelector('.tab-panel.active').dataset.panel, 'list');
 	});
+
+	test('the jar wiggle flushes layout so it can replay', async () => {
+		// The jar is an SVG element; SVG elements have no offsetWidth, so the
+		// usual restart trick is a no-op and the animation only plays once.
+		// A roll must run a real layout flush (getBoundingClientRect).
+		const { window } = makeDom(base);
+		await tick(200);
+		const jar = window.document.querySelector('#jarLogo');
+		assert.ok(jar, 'jar logo present');
+		let flushes = 0;
+		jar.getBoundingClientRect = () => {
+			flushes++;
+			return { width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0 };
+		};
+		click(window, window.document.querySelector('#roll-btn'));
+		await tick(250);
+		assert.ok(jar.classList.contains('wiggle'), 'wiggle class applied after a roll');
+		assert.ok(flushes > 0, 'a layout flush ran so the animation can restart');
+	});
 }
