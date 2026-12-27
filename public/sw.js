@@ -2,7 +2,7 @@
 // Strategy: network-first for the app shell (so updates land), and
 // stale-while-revalidate for static assets. API calls are network-only.
 
-const CACHE = 'movie-jar-v4';
+const CACHE = 'movie-jar-v5';
 const ASSETS = [
 	'/',
 	'/styles.css',

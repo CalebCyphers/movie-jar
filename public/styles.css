@@ -42,12 +42,20 @@ h1, h2, .display { font-family: "Fredoka", "Nunito", system-ui, sans-serif; }
 
 .top { text-align: center; padding: 26px 16px 4px; }
 
+.jar-wrap {
+	width: 68px;
+	height: 84px;
+	margin: 0 auto 8px;
+	/* The shadow lives on a static wrapper, NOT on the animated svg. Safari
+	   (WebKit) re-rasterizes an element that carries both a drop-shadow and an
+	   animated transform, clipping the shadow to the element's box once the
+	   animation ends. Keeping them on separate elements avoids that. */
+	filter: drop-shadow(0 10px 16px rgba(190, 130, 95, 0.28));
+}
 .jar-logo {
 	width: 68px;
 	height: 84px;
 	display: block;
-	margin: 0 auto 8px;
-	filter: drop-shadow(0 10px 16px rgba(190, 130, 95, 0.28));
 }
 .jar-logo.wiggle { animation: wiggle 0.9s ease; }
 @keyframes wiggle {
