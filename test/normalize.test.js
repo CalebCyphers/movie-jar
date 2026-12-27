@@ -34,6 +34,21 @@ test('coerces year to number or null', () => {
 	assert.strictEqual(normalize({ title: 'X', year: 'abc' }).year, null);
 });
 
+test('rejects absurd years', () => {
+	assert.strictEqual(normalize({ title: 'X', year: 1200 }).year, null);
+	assert.strictEqual(normalize({ title: 'X', year: 99999 }).year, null);
+	assert.strictEqual(normalize({ title: 'X', year: -5 }).year, null);
+});
+
+test('caps the title length', () => {
+	const d = normalize({ title: 'x'.repeat(10000) });
+	assert.strictEqual(d.title.length, 200);
+});
+
+test('collapses whitespace in the title', () => {
+	assert.strictEqual(normalize({ title: '  The   Thing  ' }).title, 'The Thing');
+});
+
 test('partial normalize only includes provided fields', () => {
 	const d = normalize({ status: 'watched' }, { partial: true });
 	assert.deepStrictEqual(d, { status: 'watched' });

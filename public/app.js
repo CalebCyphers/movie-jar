@@ -1,6 +1,14 @@
 // The Movie Jar — frontend. No framework, no build step.
 
-const KEY = new URLSearchParams(location.search).get('k') || '';
+const KEY = (() => {
+	const fromUrl = new URLSearchParams(location.search).get('k');
+	if (fromUrl) {
+		// Persist so an installed PWA (which launches without ?k=) still works.
+		try { localStorage.setItem('moviejar_key', fromUrl); } catch {}
+		return fromUrl;
+	}
+	try { return localStorage.getItem('moviejar_key') || ''; } catch { return ''; }
+})();
 const STATUS_LABEL = { want: 'Want', watching: 'Watching', watched: 'Watched' };
 
 const state = { movies: [], categories: [], pool: 'unearthed', lastPickId: null };

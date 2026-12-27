@@ -1,7 +1,8 @@
-// Minimal service worker — makes the app installable and shell-cached.
-// API calls always go to the network; static assets are cache-first.
+// Service worker — makes the app installable and keeps the shell fresh.
+// Strategy: network-first for the app shell (so updates land), and
+// stale-while-revalidate for static assets. API calls are network-only.
 
-const CACHE = 'movie-jar-v1';
+const CACHE = 'movie-jar-v3';
 const ASSETS = [
 	'/',
 	'/styles.css',
@@ -32,11 +33,30 @@ self.addEventListener('fetch', e => {
 	if (url.pathname.startsWith('/api/')) return; // API is network-only
 	if (url.origin !== location.origin) return;
 
+	// Navigations: network-first so a fresh deploy is picked up; fall back
+	// to the cached shell when offline.
+	if (e.request.mode === 'navigate') {
+		e.respondWith(
+			fetch(e.request).then(res => {
+				const copy = res.clone();
+				caches.open(CACHE).then(c => c.put('/', copy)).catch(() => {});
+				return res;
+			}).catch(() => caches.match('/'))
+		);
+		return;
+	}
+
+	// Assets: stale-while-revalidate.
 	e.respondWith(
-		caches.match(e.request).then(cached => cached || fetch(e.request).then(res => {
-			const copy = res.clone();
-			caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
-			return res;
-		}).catch(() => caches.match('/')))
+		caches.match(e.request).then(cached => {
+			const network = fetch(e.request).then(res => {
+				if (res && res.ok) {
+					const copy = res.clone();
+					caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+				}
+				return res;
+			}).catch(() => cached);
+			return cached || network;
+		})
 	);
 });

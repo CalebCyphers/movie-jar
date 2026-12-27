@@ -106,3 +106,43 @@ test('import adds new movies and skips duplicates', async () => {
 	assert.strictEqual(second.added, 0);
 	assert.strictEqual(second.skipped, 2);
 });
+
+test('import accepts bare string titles', async () => {
+	const r = await (await j('/api/import', {
+		method: 'POST',
+		body: JSON.stringify({ movies: ['Bare String Movie', '', null, 42] }),
+	})).json();
+	assert.strictEqual(r.added, 1);
+	assert.ok(r.skipped >= 1);
+});
+
+test('malformed JSON returns clean JSON, not an HTML stack page', async () => {
+	const r = await fetch(base + '/api/movies', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: 'null',
+	});
+	assert.ok(r.status >= 400 && r.status < 500);
+	assert.match(r.headers.get('content-type') || '', /application\/json/);
+	const body = await r.json();
+	assert.ok(typeof body.error === 'string');
+	assert.ok(!/at JSON.parse|node_modules/.test(JSON.stringify(body)));
+});
+
+test('pool rejects a bad scope', async () => {
+	const r = await j('/api/pool?scope=sideways');
+	assert.strictEqual(r.status, 400);
+});
+
+test('pool rejects a bad pool value', async () => {
+	const r = await j('/api/pool?scope=all&pool=garbage');
+	assert.strictEqual(r.status, 400);
+});
+
+test('a very long title is capped, not rejected', async () => {
+	const r = await (await j('/api/movies', {
+		method: 'POST',
+		body: JSON.stringify({ title: 'y'.repeat(5000) }),
+	})).json();
+	assert.strictEqual(r.movie.title.length, 200);
+});
