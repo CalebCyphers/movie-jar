@@ -43,16 +43,33 @@ h1, h2, .display { font-family: "Fredoka", "Nunito", system-ui, sans-serif; }
 .top { text-align: center; padding: 26px 16px 4px; }
 
 .jar-wrap {
+	position: relative;
 	width: 68px;
 	height: 84px;
 	margin: 0 auto 8px;
-	/* The shadow lives on a static wrapper, NOT on the animated svg. Safari
-	   (WebKit) re-rasterizes an element that carries both a drop-shadow and an
-	   animated transform, clipping the shadow to the element's box once the
-	   animation ends. Keeping them on separate elements avoids that. */
-	filter: drop-shadow(0 10px 16px rgba(190, 130, 95, 0.28));
+}
+/* Soft shadow drawn as its own element, NOT via filter: drop-shadow().
+   WebKit rasterizes drop-shadow into a filter region that clips to the
+   element box whenever a descendant is compositing (animating), so the
+   shadow intermittently cropped to a square, during and/or after the wiggle.
+   A plain radial-gradient never uses that path, so it cannot be clipped. */
+.jar-wrap::before {
+	content: "";
+	position: absolute;
+	left: 50%;
+	bottom: -5px;
+	width: 60px;
+	height: 17px;
+	margin-left: -30px;
+	border-radius: 50%;
+	background: radial-gradient(50% 50% at 50% 50%,
+		rgba(190, 130, 95, 0.30) 0%,
+		rgba(190, 130, 95, 0.17) 45%,
+		rgba(190, 130, 95, 0) 72%);
+	pointer-events: none;
 }
 .jar-logo {
+	position: relative;
 	width: 68px;
 	height: 84px;
 	display: block;
