@@ -11,6 +11,31 @@ const KEY = (() => {
 })();
 const STATUS_LABEL = { want: 'Want', watching: 'Watching', watched: 'Watched' };
 
+// Cute placeholder phrases shown while a roll is in flight. One is picked at
+// random per roll, so they read as variety rather than a fixed loading label.
+const ROLL_PHRASES = [
+	'Shaking the jar\u2026',
+	'Reaching in\u2026',
+	'Rummaging around\u2026',
+	'Digging to the bottom\u2026',
+	'Fishing one out\u2026',
+	'Tipping the jar\u2026',
+	'Warming the popcorn\u2026',
+	'Dimming the lights\u2026',
+	'Queueing up the projector\u2026',
+	'Threading the reel\u2026',
+	'Flipping a coin\u2026',
+	'Letting the jar decide\u2026',
+	'Consulting the movie gods\u2026',
+	'Fluffing the cushions\u2026',
+	'Picking a winner\u2026',
+	'Rolling the credits\u2026',
+];
+
+function randomRollPhrase() {
+	return ROLL_PHRASES[Math.floor(Math.random() * ROLL_PHRASES.length)];
+}
+
 const state = { movies: [], categories: [], pool: 'unearthed', lastPickId: null };
 
 const $ = sel => document.querySelector(sel);
@@ -338,7 +363,11 @@ async function doRoll() {
 	const scope = scopeVal === 'all' ? 'all' : 'category';
 	const category = scopeVal === 'all' ? null : scopeVal.slice(4);
 	const out = $('#roll-result');
-	out.innerHTML = '<div class="empty">Rolling&hellip;</div>';
+	out.innerHTML = '';
+	const rolling = document.createElement('div');
+	rolling.className = 'empty';
+	rolling.textContent = randomRollPhrase();
+	out.appendChild(rolling);
 	wiggleJar();
 	try {
 		const res = await api('/api/roll', {

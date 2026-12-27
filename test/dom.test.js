@@ -192,4 +192,16 @@ if (JSDOM) {
 		assert.ok(item, 'the new movie is listed');
 		assert.strictEqual(item.querySelector('.status'), null, 'no chip for a default-status movie');
 	});
+
+	test('a roll shows a random cute phrase, never the old "Rolling" label', async () => {
+		const { window } = makeDom(base);
+		await tick(200);
+		// Hang the roll request so the in-flight placeholder stays on screen.
+		window.fetch = () => new Promise(() => {});
+		click(window, window.document.querySelector('#roll-btn'));
+		await tick(60);
+		const text = window.document.querySelector('#roll-result .empty')?.textContent || '';
+		assert.ok(text.endsWith('\u2026'), `placeholder should end in an ellipsis, got: ${text}`);
+		assert.notStrictEqual(text, 'Rolling\u2026', 'the old fixed label is gone');
+	});
 }
