@@ -105,7 +105,15 @@ function renderList() {
 	if (shown.length === 0) {
 		const li = document.createElement('li');
 		li.className = 'empty-note';
-		li.textContent = state.movies.length ? 'No movies match those filters.' : 'Nothing in the jar yet. Add a movie above.';
+		const jar = document.createElement('img');
+		jar.className = 'jar-mini';
+		jar.alt = '';
+		jar.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 124"><rect x="30" y="2" width="40" height="9" rx="4.5" fill="#e7a878"/><rect x="31" y="22" width="38" height="14" rx="4" fill="#f4efe6"/><path d="M22 34 h56 a10 10 0 0 1 10 10 v60 a16 16 0 0 1 -16 16 h-44 a16 16 0 0 1 -16 -16 v-60 a10 10 0 0 1 10 -10 z" fill="#fbfdff" stroke="#e6dacb" stroke-width="3"/></svg>'
+		);
+		const msg = document.createElement('span');
+		msg.textContent = state.movies.length ? 'No movies match those filters.' : 'Nothing in the jar yet. Add a movie above.';
+		li.append(jar, msg);
 		list.appendChild(li);
 		return;
 	}
@@ -117,8 +125,8 @@ function renderItem(m) {
 	const li = document.createElement('li');
 	li.className = 'item';
 
-	const grow = document.createElement('div');
-	grow.className = 'grow';
+	const row1 = document.createElement('div');
+	row1.className = 'row1';
 
 	const title = document.createElement('div');
 	title.className = 'title';
@@ -129,7 +137,29 @@ function renderItem(m) {
 		yr.textContent = ` (${m.year})`;
 		title.appendChild(yr);
 	}
-	grow.appendChild(title);
+	row1.appendChild(title);
+
+	const status = document.createElement('button');
+	status.className = `status ${m.status}`;
+	status.textContent = STATUS_LABEL[m.status] || m.status;
+	status.title = 'Click to cycle status';
+	status.addEventListener('click', () => cycleStatus(m));
+	row1.appendChild(status);
+
+	const actions = document.createElement('div');
+	actions.className = 'actions';
+	const edit = document.createElement('button');
+	edit.className = 'icon-btn';
+	edit.textContent = 'Edit';
+	edit.addEventListener('click', () => editItem(li, m));
+	const del = document.createElement('button');
+	del.className = 'icon-btn danger';
+	del.textContent = 'Delete';
+	del.addEventListener('click', () => removeMovie(m));
+	actions.append(edit, del);
+	row1.appendChild(actions);
+
+	li.appendChild(row1);
 
 	if ((m.categories || []).length) {
 		const cats = document.createElement('div');
@@ -140,28 +170,8 @@ function renderItem(m) {
 			s.textContent = c;
 			cats.appendChild(s);
 		}
-		grow.appendChild(cats);
+		li.appendChild(cats);
 	}
-	li.appendChild(grow);
-
-	const status = document.createElement('button');
-	status.className = `status ${m.status}`;
-	status.textContent = STATUS_LABEL[m.status] || m.status;
-	status.title = 'Click to cycle status';
-	status.addEventListener('click', () => cycleStatus(m));
-	li.appendChild(status);
-
-	const edit = document.createElement('button');
-	edit.className = 'icon-btn';
-	edit.textContent = 'Edit';
-	edit.addEventListener('click', () => editItem(li, m));
-	li.appendChild(edit);
-
-	const del = document.createElement('button');
-	del.className = 'icon-btn danger';
-	del.textContent = 'Delete';
-	del.addEventListener('click', () => removeMovie(m));
-	li.appendChild(del);
 
 	return li;
 }
@@ -186,6 +196,7 @@ function editItem(li, m) {
 	const year = document.createElement('input');
 	year.value = m.year ?? '';
 	year.placeholder = 'Year';
+	year.setAttribute('inputmode', 'numeric');
 	const status = document.createElement('select');
 	for (const s of ['want', 'watching', 'watched']) {
 		const o = document.createElement('option');
@@ -199,10 +210,10 @@ function editItem(li, m) {
 	cats.setAttribute('list', 'cat-suggest');
 
 	const row1 = document.createElement('div');
-	row1.className = 'edit-row';
+	row1.className = 'edit-row two';
 	row1.append(title, year);
 	const row2 = document.createElement('div');
-	row2.className = 'edit-row';
+	row2.className = 'edit-row three';
 	row2.append(status, cats);
 
 	const save = document.createElement('button');
@@ -212,7 +223,7 @@ function editItem(li, m) {
 	cancel.className = 'icon-btn';
 	cancel.textContent = 'Cancel';
 	const row3 = document.createElement('div');
-	row3.className = 'edit-row';
+	row3.className = 'edit-row two';
 	row3.append(save, cancel);
 
 	li.append(row1, row2, row3);
@@ -242,12 +253,21 @@ async function removeMovie(m) {
 	} catch (e) { flash(e.message); }
 }
 
+function wiggleJar() {
+	const jar = $('#jarLogo');
+	if (!jar) return;
+	jar.classList.remove('wiggle');
+	void jar.offsetWidth; // restart the animation
+	jar.classList.add('wiggle');
+}
+
 async function doRoll() {
 	const scopeVal = $('#roll-scope').value;
 	const scope = scopeVal === 'all' ? 'all' : 'category';
 	const category = scopeVal === 'all' ? null : scopeVal.slice(4);
 	const out = $('#roll-result');
 	out.innerHTML = '<div class="empty">Rolling&hellip;</div>';
+	wiggleJar();
 	try {
 		const res = await api('/api/roll', {
 			method: 'POST',
@@ -258,20 +278,27 @@ async function doRoll() {
 			return;
 		}
 		const m = res.movie;
-		const card = document.createElement('div');
-		card.className = 'card';
+		const ticket = document.createElement('div');
+		ticket.className = 'ticket';
+
+		const label = document.createElement('div');
+		label.className = 'label';
+		label.textContent = 'Tonight you could watch';
+
 		const big = document.createElement('div');
 		big.className = 'big';
 		big.textContent = m.year ? `${m.title} (${m.year})` : m.title;
+
 		const meta = document.createElement('div');
 		meta.className = 'meta';
 		const bits = [STATUS_LABEL[m.status] || m.status];
 		if ((m.categories || []).length) bits.push(m.categories.join(' · '));
 		bits.push(`${res.count} in the pool`);
-		meta.textContent = bits.join('  —  ');
-		card.append(big, meta);
+		meta.textContent = bits.join('  ·  ');
+
+		ticket.append(label, big, meta);
 		out.innerHTML = '';
-		out.appendChild(card);
+		out.appendChild(ticket);
 	} catch (e) {
 		out.innerHTML = `<div class="empty">${e.message}</div>`;
 	}

@@ -2,14 +2,35 @@
 <html lang="en">
 <head>
 	<meta charset="utf-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+	<meta name="theme-color" content="#fff6ec" />
 	<title>The Movie Jar</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
 	<link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
 	<header class="top">
-		<h1>The Movie Jar</h1>
-		<p class="sub">Two people. One list. No more &ldquo;what should we watch?&rdquo;</p>
+		<svg class="jar-logo" id="jarLogo" viewBox="0 0 100 124" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+			<defs>
+				<clipPath id="jarClip">
+					<path d="M22 34 h56 a10 10 0 0 1 10 10 v60 a16 16 0 0 1 -16 16 h-44 a16 16 0 0 1 -16 -16 v-60 a10 10 0 0 1 10 -10 z" />
+				</clipPath>
+			</defs>
+			<rect x="26" y="6" width="48" height="16" rx="6" fill="#d98f63" />
+			<rect x="30" y="2" width="40" height="9" rx="4.5" fill="#e7a878" />
+			<rect x="31" y="22" width="38" height="14" rx="4" fill="#f4efe6" />
+			<path d="M22 34 h56 a10 10 0 0 1 10 10 v60 a16 16 0 0 1 -16 16 h-44 a16 16 0 0 1 -16 -16 v-60 a10 10 0 0 1 10 -10 z" fill="#fbfdff" stroke="#e6dacb" stroke-width="3" />
+			<g clip-path="url(#jarClip)">
+				<g transform="rotate(-12 50 92)"><rect x="28" y="80" width="30" height="18" rx="3" fill="#ffcf5c" /></g>
+				<g transform="rotate(9 50 90)"><rect x="44" y="82" width="30" height="18" rx="3" fill="#ff9d8a" /></g>
+				<g transform="rotate(-4 50 100)"><rect x="34" y="94" width="32" height="18" rx="3" fill="#8fd3c0" /></g>
+			</g>
+			<path d="M28 46 q-6 24 2 42" stroke="#ffffff" stroke-width="5" fill="none" opacity="0.85" stroke-linecap="round" />
+		</svg>
+		<h1>The Movie Jar<span class="dot">.</span></h1>
+		<p class="sub">Two people, one list, no more &ldquo;what should we watch?&rdquo;</p>
 	</header>
 
 	<main>
@@ -22,11 +43,11 @@
 						<option value="all">All movies</option>
 					</select>
 				</label>
-				<div class="seg" id="roll-pool">
-					<button type="button" data-pool="unearthed" class="active">New (unearthed)</button>
+				<div class="seg" id="roll-pool" role="group" aria-label="Which movies to draw from">
+					<button type="button" data-pool="unearthed" class="active">New</button>
 					<button type="button" data-pool="all">All</button>
 				</div>
-				<button id="roll-btn" class="primary" type="button">Roll</button>
+				<button id="roll-btn" class="primary" type="button">Roll 🎲</button>
 			</div>
 			<div id="roll-result" class="result" aria-live="polite"></div>
 		</section>
@@ -34,19 +55,19 @@
 		<section class="panel">
 			<h2>Add a movie</h2>
 			<form id="add-form" autocomplete="off">
-				<div class="row">
+				<div class="row two">
 					<input id="add-title" placeholder="Title" required />
-					<input id="add-year" placeholder="Year" inputmode="numeric" class="year" />
-					<select id="add-status">
-						<option value="want">Want to watch</option>
-						<option value="watching">Watching</option>
-						<option value="watched">Watched</option>
-					</select>
+					<input id="add-year" placeholder="Year" inputmode="numeric" />
 				</div>
-				<div class="row">
+				<div class="row submit">
 					<input id="add-cats" placeholder="Categories (comma separated)" list="cat-suggest" />
 					<button type="submit" class="primary">Add</button>
 				</div>
+				<select id="add-status" aria-label="Status">
+					<option value="want">Want to watch</option>
+					<option value="watching">Watching</option>
+					<option value="watched">Watched</option>
+				</select>
 				<datalist id="cat-suggest"></datalist>
 				<div id="cat-chips" class="chips"></div>
 			</form>
@@ -56,19 +77,19 @@
 			<h2>The list <span id="count" class="count"></span></h2>
 			<div class="filters">
 				<input id="search" placeholder="Search titles&hellip;" />
-				<select id="filter-status">
+				<select id="filter-status" aria-label="Filter by status">
 					<option value="">Any status</option>
 					<option value="want">Want to watch</option>
 					<option value="watching">Watching</option>
 					<option value="watched">Watched</option>
 				</select>
-				<select id="filter-cat"><option value="">Any category</option></select>
+				<select id="filter-cat" aria-label="Filter by category"><option value="">Any category</option></select>
 			</div>
 			<ul id="list" class="list"></ul>
 		</section>
 	</main>
 
-	<footer><span id="status-line"></span></footer>
+	<footer>Made with 🍿 for Kaia &amp; Alyssa &nbsp;·&nbsp; <span id="status-line"></span></footer>
 	<script src="/app.js"></script>
 </body>
 </html>
