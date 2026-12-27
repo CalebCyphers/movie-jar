@@ -74,6 +74,36 @@ h1, h2, .display { font-family: "Fredoka", "Nunito", system-ui, sans-serif; }
 	font-size: 0.95rem;
 }
 
+/* --- tabs --- */
+
+.tabs {
+	max-width: 720px;
+	margin: 14px auto 0;
+	padding: 0 14px;
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+	gap: 6px;
+}
+.tab {
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 12px;
+	padding: 10px 6px;
+	min-height: 44px;
+	font-weight: 800;
+	font-size: 0.86rem;
+	color: var(--muted);
+}
+.tab.active {
+	background: var(--panel);
+	border-color: var(--line);
+	color: var(--accent);
+	box-shadow: var(--shadow);
+}
+.tab-count { color: var(--muted); font-weight: 700; }
+.tab.active .tab-count { color: var(--accent); }
+
 /* --- layout --- */
 
 main {
@@ -91,6 +121,8 @@ main {
 	padding: 18px;
 	box-shadow: var(--shadow);
 }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
 .panel h2 {
 	margin: 0 0 14px;
 	font-size: 0.78rem;
@@ -175,8 +207,37 @@ button.primary:active { transform: translateY(1px); }
 .pool-preview .n { color: var(--accent); }
 .pool-preview.empty { color: #c0473f; }
 
-.tools-row { display: flex; flex-wrap: wrap; gap: 10px; }
-.tools-row .icon-btn { min-height: 44px; padding: 9px 16px; font-size: 0.85rem; }
+/* Lead-in line above the ticket. */
+.result .lead {
+	font-size: 0.72rem;
+	font-weight: 800;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: #c07a4a;
+	margin: 0 0 8px 2px;
+}
+
+.backup {
+	margin-top: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+}
+.link-btn {
+	background: transparent;
+	border: 0;
+	padding: 6px 4px;
+	min-height: 0;
+	color: var(--muted);
+	font-weight: 700;
+	font-size: 0.82rem;
+	text-decoration: underline;
+	text-decoration-color: var(--line);
+	text-underline-offset: 3px;
+}
+.link-btn:hover { color: var(--accent); text-decoration-color: var(--accent); }
+.dot-sep { color: var(--line); }
 
 .ticket {
 	position: relative;
@@ -196,18 +257,11 @@ button.primary:active { transform: translateY(1px); }
 	background: repeating-linear-gradient(180deg, var(--accent) 0 10px, transparent 10px 18px);
 	opacity: 0.5;
 }
-.ticket .label {
-	font-size: 0.7rem;
-	font-weight: 800;
-	letter-spacing: 0.14em;
-	text-transform: uppercase;
-	color: #c07a4a;
-}
 .ticket .big {
 	font-family: "Fredoka", sans-serif;
 	font-size: 1.5rem;
 	font-weight: 600;
-	margin: 4px 0 2px;
+	margin: 0 0 2px;
 	overflow-wrap: anywhere;
 }
 .ticket .meta { color: #8a6f5c; font-size: 0.9rem; }
@@ -220,18 +274,24 @@ button.primary:active { transform: translateY(1px); }
 .result .empty { color: var(--muted); padding: 4px 2px; }
 
 .ticket-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+/* Subtle, quiet action: reads as small text, not a button. */
 .mark-btn {
-	background: #fff;
-	border: 1.5px solid var(--mint);
-	color: #2f9e78;
-	border-radius: 999px;
-	padding: 7px 14px;
+	background: transparent;
+	border: 0;
+	border-bottom: 1px dashed #c9b49a;
+	border-radius: 0;
+	padding: 2px 0;
 	min-height: 0;
-	font-weight: 800;
-	font-size: 0.82rem;
+	color: #9c8569;
+	font-weight: 700;
+	font-size: 0.8rem;
 }
-.mark-btn:active { background: #eafaf3; }
-.marked { color: #2f9e78; font-weight: 800; font-size: 0.82rem; }
+.mark-btn:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.marked {
+	color: #2f9e78;
+	font-weight: 700;
+	font-size: 0.8rem;
+}
 
 /* --- add form --- */
 

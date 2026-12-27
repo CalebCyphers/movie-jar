@@ -38,9 +38,14 @@
 		<h1>The Movie Jar<span class="dot">.</span></h1>
 	</header>
 
+	<nav class="tabs" role="tablist" aria-label="Sections">
+		<button class="tab active" role="tab" data-tab="pull" aria-selected="true">Pull from the jar!</button>
+		<button class="tab" role="tab" data-tab="add" aria-selected="false">Add a movie</button>
+		<button class="tab" role="tab" data-tab="list" aria-selected="false">The list <span id="tab-count" class="tab-count"></span></button>
+	</nav>
+
 	<main>
-		<section class="panel roll-panel">
-			<h2>Roll a movie</h2>
+		<section class="panel tab-panel active" data-panel="pull" role="tabpanel">
 			<div class="roll-controls">
 				<label class="field">
 					<span>From</span>
@@ -52,14 +57,13 @@
 					<button type="button" data-pool="unearthed" class="active">New</button>
 					<button type="button" data-pool="all">All</button>
 				</div>
-				<button id="roll-btn" class="primary" type="button">Roll 🎲</button>
+				<button id="roll-btn" class="primary" type="button">Pull 🎲</button>
 			</div>
 			<div id="pool-preview" class="pool-preview"></div>
 			<div id="roll-result" class="result" aria-live="polite"></div>
 		</section>
 
-		<section class="panel">
-			<h2>Add a movie</h2>
+		<section class="panel tab-panel" data-panel="add" role="tabpanel">
 			<form id="add-form" autocomplete="off">
 				<div class="row two">
 					<input id="add-title" placeholder="Title" required />
@@ -79,8 +83,7 @@
 			</form>
 		</section>
 
-		<section class="panel">
-			<h2>The list <span id="count" class="count"></span></h2>
+		<section class="panel tab-panel" data-panel="list" role="tabpanel">
 			<div class="filters">
 				<input id="search" placeholder="Search titles&hellip;" />
 				<select id="filter-status" aria-label="Filter by status">
@@ -99,13 +102,10 @@
 				</select>
 			</div>
 			<ul id="list" class="list"></ul>
-		</section>
-
-		<section class="panel tools">
-			<h2>Backup</h2>
-			<div class="tools-row">
-				<button id="export-btn" type="button" class="icon-btn">Export jar</button>
-				<button id="import-btn" type="button" class="icon-btn">Import jar</button>
+			<div class="backup">
+				<button id="export-btn" type="button" class="link-btn">Export jar</button>
+				<span class="dot-sep">&middot;</span>
+				<button id="import-btn" type="button" class="link-btn">Import jar</button>
 				<input type="file" id="import-file" accept="application/json,.json" hidden />
 			</div>
 		</section>

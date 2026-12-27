@@ -42,7 +42,8 @@ function render() {
 	renderRollScope();
 	renderCategoryOptions();
 	renderList();
-	$('#count').textContent = state.movies.length ? `(${state.movies.length})` : '';
+	const n = state.movies.length;
+	$('#tab-count').textContent = n ? `(${n})` : '';
 	updatePoolPreview();
 }
 
@@ -331,12 +332,13 @@ async function doRoll() {
 		}
 		const m = res.movie;
 		state.lastPickId = m.id;
+
+		const lead = document.createElement('div');
+		lead.className = 'lead';
+		lead.textContent = 'Tonight you could watch';
+
 		const ticket = document.createElement('div');
 		ticket.className = 'ticket';
-
-		const label = document.createElement('div');
-		label.className = 'label';
-		label.textContent = 'Tonight you could watch';
 
 		const big = document.createElement('div');
 		big.className = 'big';
@@ -349,7 +351,7 @@ async function doRoll() {
 		bits.push(`${res.count} in the pool`);
 		meta.textContent = bits.join('  ·  ');
 
-		ticket.append(label, big, meta);
+		ticket.append(big, meta);
 
 		if (m.status !== 'watched') {
 			const actions = document.createElement('div');
@@ -357,15 +359,15 @@ async function doRoll() {
 			const btn = document.createElement('button');
 			btn.type = 'button';
 			btn.className = 'mark-btn';
-			btn.textContent = '\u2713 Mark watched';
+			btn.textContent = 'Mark watched';
 			btn.addEventListener('click', async () => {
 				try {
 					await api(`/api/movies/${m.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'watched' }) });
-					await load();
 					const done = document.createElement('span');
 					done.className = 'marked';
-					done.textContent = 'Marked watched \u2713';
+					done.textContent = 'Watched \u2713';
 					btn.replaceWith(done);
+					await load();
 				} catch (e) { flash(e.message); }
 			});
 			actions.appendChild(btn);
@@ -431,6 +433,30 @@ $('#add-form').addEventListener('submit', async e => {
 for (const id of ['#search', '#filter-status', '#filter-cat', '#sort']) {
 	$(id).addEventListener('input', renderList);
 }
+
+// --- tabs ---
+
+function selectTab(name) {
+	for (const t of document.querySelectorAll('.tab')) {
+		const on = t.dataset.tab === name;
+		t.classList.toggle('active', on);
+		t.setAttribute('aria-selected', on ? 'true' : 'false');
+	}
+	for (const p of document.querySelectorAll('.tab-panel')) {
+		p.classList.toggle('active', p.dataset.panel === name);
+	}
+	try { localStorage.setItem('moviejar_tab', name); } catch {}
+}
+
+document.querySelector('.tabs').addEventListener('click', e => {
+	const t = e.target.closest('.tab');
+	if (t) selectTab(t.dataset.tab);
+});
+
+try {
+	const saved = localStorage.getItem('moviejar_tab');
+	if (saved) selectTab(saved);
+} catch {}
 
 // Roll controls also refresh the pool preview.
 $('#roll-scope').addEventListener('change', updatePoolPreview);
