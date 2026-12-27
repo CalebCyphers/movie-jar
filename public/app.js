@@ -347,9 +347,12 @@ async function doRoll() {
 }
 
 function flash(msg) {
-	const line = $('#status-line');
-	line.textContent = msg;
-	setTimeout(() => { if (line.textContent === msg) line.textContent = ''; }, 4000);
+	const toast = $('#toast');
+	if (!toast) return;
+	toast.textContent = msg;
+	toast.classList.add('show', 'error');
+	clearTimeout(flash._t);
+	flash._t = setTimeout(() => toast.classList.remove('show', 'error'), 4500);
 }
 
 // --- wiring ---

@@ -49,12 +49,15 @@ h1, h2, .display { font-family: "Fredoka", "Nunito", system-ui, sans-serif; }
 	margin: 0 auto 8px;
 	filter: drop-shadow(0 10px 16px rgba(190, 130, 95, 0.28));
 }
-.jar-logo.wiggle { animation: wiggle 0.6s ease; }
+.jar-logo.wiggle { animation: wiggle 0.9s ease; }
 @keyframes wiggle {
-	0%, 100% { transform: rotate(0); }
-	20% { transform: rotate(-7deg); }
-	45% { transform: rotate(6deg); }
-	70% { transform: rotate(-4deg); }
+	0% { transform: rotate(0) scale(1); }
+	15% { transform: rotate(-11deg) scale(1.08); }
+	30% { transform: rotate(10deg) scale(1.08); }
+	45% { transform: rotate(-9deg) scale(1.06); }
+	60% { transform: rotate(8deg) scale(1.06); }
+	75% { transform: rotate(-5deg) scale(1.03); }
+	100% { transform: rotate(0) scale(1); }
 }
 
 .top h1 {
@@ -326,9 +329,31 @@ button.primary:active { transform: translateY(1px); }
 footer {
 	text-align: center;
 	color: var(--muted);
-	padding: 22px 16px 30px;
+	padding: 8px 16px 24px;
 	font-size: 0.84rem;
 }
+
+/* --- toast --- */
+
+.toast {
+	position: fixed;
+	left: 50%;
+	bottom: 22px;
+	transform: translate(-50%, 140%);
+	z-index: 50;
+	max-width: min(92vw, 420px);
+	background: #3d2c3a;
+	color: #fff6ec;
+	border-radius: 14px;
+	padding: 13px 18px;
+	font-weight: 700;
+	box-shadow: 0 12px 30px rgba(61, 44, 58, 0.35);
+	transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2), opacity 0.2s ease;
+	opacity: 0;
+	pointer-events: none;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+.toast.error { background: #c0473f; }
 
 /* --- desktop --- */
 
